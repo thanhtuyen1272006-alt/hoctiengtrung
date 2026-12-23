@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>中文單字記憶與複習系統</title>
+<meta name="claude:search" content="A Chinese vocabulary study app with Vietnamese meanings: flashcards on a practice grid, quiz, search, word editing, progress records and smart review.">
+<style>
+:root{box-sizing:border-box;--bg:#f3f6f4;--box:#fff;--ink:#17231f;--mute:#5d6e68;--line:#c9d8d1;--red:#b3261e;--jade:#1f6f54;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101b18;--box:#182622;--ink:#e8f0ec;--mute:#9db0a9;--line:#324a42;--red:#ff8a7e;--jade:#6fcca8;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101b18;--box:#182622;--ink:#e8f0ec;--mute:#9db0a9;--line:#324a42;--red:#ff8a7e;--jade:#6fcca8;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1{font:700 1.5rem serif;margin:0}
+h2{font-size:1.1rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;border-bottom:2px solid var(--jade);padding-bottom:8px}
+button,input,select{font:inherit;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button{cursor:pointer}
+button[aria-pressed=true]{background:var(--jade);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.row input{flex:1;min-width:120px}
+.tian{display:flex;align-items:center;justify-content:center;width:min(300px,100%);aspect-ratio:1;margin:14px auto;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,var(--box);border:3px solid var(--red);font-family:"Kaiti TC",BiauKai,KaiTi,serif;font-size:5.5rem;padding:0;border-radius:2px}
+.tian.long{font-size:3.6rem}
+.c{text-align:center}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--box)}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.ok{color:var(--jade)}.no{color:var(--red)}small{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>中文單字記憶與複習系統</h1>
+<small>Hệ thống ghi nhớ và ôn tập từ vựng tiếng Trung</small>
+<nav id="nav"></nav>
+<div id="v"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const seed='你好,nǐ hǎo,xin chào,日常;謝謝,xièxie,cảm ơn,日常;再見,zàijiàn,tạm biệt,日常;學校,xuéxiào,trường học,學校;學生,xuéshēng,học sinh,學校;老師,lǎoshī,giáo viên,學校;米飯,mǐfàn,cơm,食物;水,shuǐ,nước,食物;麵包,miànbāo,bánh mì,食物;公車,gōngchē,xe buýt,交通;火車,huǒchē,tàu hỏa,交通;捷運,jiéyùn,tàu điện ngầm,交通'.split(';').map((s,i)=>{const[c,p,m,k]=s.split(',');return{id:i+1,c,p,m,k}});
+const more={
+'數字':'一,yī,một;二,èr,hai;三,sān,ba;四,sì,bốn;五,wǔ,năm;六,liù,sáu;七,qī,bảy;八,bā,tám;九,jiǔ,chín;十,shí,mười;百,bǎi,trăm;千,qiān,nghìn',
+'家庭':'爸爸,bàba,bố;媽媽,māma,mẹ;哥哥,gēge,anh trai;姊姊,jiějie,chị gái;弟弟,dìdi,em trai;妹妹,mèimei,em gái;爺爺,yéye,ông nội;奶奶,nǎinai,bà nội;兒子,érzi,con trai;女兒,nǚ’ér,con gái;家人,jiārén,người nhà;朋友,péngyǒu,bạn bè',
+'時間':'今天,jīntiān,hôm nay;明天,míngtiān,ngày mai;昨天,zuótiān,hôm qua;現在,xiànzài,bây giờ;早上,zǎoshàng,buổi sáng;中午,zhōngwǔ,buổi trưa;下午,xiàwǔ,buổi chiều;晚上,wǎnshàng,buổi tối;星期,xīngqí,tuần;月,yuè,tháng;年,nián,năm (thời gian);時間,shíjiān,thời gian',
+'食物':'茶,chá,trà;咖啡,kāfēi,cà phê;牛奶,niúnǎi,sữa;麵,miàn,mì;雞蛋,jīdàn,trứng gà;肉,ròu,thịt;魚,yú,cá;菜,cài,rau, món ăn;水果,shuǐguǒ,trái cây;蘋果,píngguǒ,táo;香蕉,xiāngjiāo,chuối;便當,biàndāng,cơm hộp',
+'學校':'書,shū,sách;筆,bǐ,bút;紙,zhǐ,giấy;桌子,zhuōzi,cái bàn;椅子,yǐzi,cái ghế;教室,jiàoshì,phòng học;同學,tóngxué,bạn học;考試,kǎoshì,thi;作業,zuòyè,bài tập;圖書館,túshūguǎn,thư viện;電腦,diànnǎo,máy tính;中文,zhōngwén,tiếng Trung',
+'日常':'請,qǐng,mời, xin;對不起,duìbùqǐ,xin lỗi;沒關係,méi guānxì,không sao;早安,zǎo’ān,chào buổi sáng;晚安,wǎn’ān,chúc ngủ ngon;是,shì,là, đúng;不是,búshì,không phải;有,yǒu,có;沒有,méiyǒu,không có;什麼,shénme,cái gì;哪裡,nǎlǐ,ở đâu;多少,duōshǎo,bao nhiêu',
+'動詞':'吃,chī,ăn;喝,hē,uống;看,kàn,xem, nhìn;聽,tīng,nghe;說,shuō,nói;讀,dú,đọc;寫,xiě,viết;走,zǒu,đi bộ;來,lái,đến;去,qù,đi;買,mǎi,mua;睡覺,shuìjiào,ngủ',
+'形容詞':'大,dà,to;小,xiǎo,nhỏ;多,duō,nhiều;少,shǎo,ít;好,hǎo,tốt;熱,rè,nóng;冷,lěng,lạnh;高,gāo,cao;快,kuài,nhanh;慢,màn,chậm;貴,guì,đắt;便宜,piányí,rẻ',
+'地點':'家,jiā,nhà;商店,shāngdiàn,cửa hàng;超市,chāoshì,siêu thị;餐廳,cāntīng,nhà hàng;醫院,yīyuàn,bệnh viện;銀行,yínháng,ngân hàng;郵局,yóujú,bưu điện;公園,gōngyuán,công viên;車站,chēzhàn,nhà ga;機場,jīchǎng,sân bay;夜市,yèshì,chợ đêm;廁所,cèsuǒ,nhà vệ sinh'};
+for(const[k,l]of Object.entries(more))for(const s of l.split(';')){const[c,p,...m]=s.split(',');seed.push({id:seed.length+1,c,p,m:m.join(','),k})}
+let db={words:[...seed],log:[]};
+try{const s=JSON.parse(localStorage.getItem('vocab'));if(s&&s.words)db=s}catch(e){}
+const save=()=>{try{localStorage.setItem('vocab',JSON.stringify(db))}catch(e){}};
+if(db.v!==2){let n=Math.max(0,...db.words.map(w=>w.id));for(const w of seed)if(!db.words.some(x=>x.c===w.c))db.words.push({...w,id:++n});db.v=2;save()}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+function index(){const inv=new Map,hash=new Map;for(const w of db.words){hash.set(w.c,w);const py=norm(w.p);for(const t of [w.c,...w.c,py,py.replace(/ /g,''),...py.split(' '),...norm(w.m).split(' '),w.k]){if(!inv.has(t))inv.set(t,new Set);inv.get(t).add(w)}}return{inv,hash}}
+function byId(id){const a=[...db.words].sort((x,y)=>x.id-y.id);let lo=0,hi=a.length-1;while(lo<=hi){const m=lo+hi>>1;if(a[m].id===id)return[a[m]];if(a[m].id<id)lo=m+1;else hi=m-1}return[]}
+function search(q){if(/^\d+$/.test(q))return byId(+q);const{inv,hash}=index();if(hash.has(q))return[hash.get(q)];let res=null;for(const t of norm(q).split(/\s+/).filter(Boolean)){const found=new Set;for(const[k,set]of inv)if(norm(k).startsWith(t))set.forEach(w=>found.add(w));res=res?res.filter(w=>found.has(w)):[...found]}return res||db.words}
+const stat=id=>{const l=db.log.filter(r=>r.id===id);return{n:l.length,bad:l.filter(r=>!r.ok).length,last:l.length?l[l.length-1].ok:null}};
+const due=()=>db.words.filter(w=>stat(w.id).last===false).sort((a,b)=>{const x=stat(a.id),y=stat(b.id);return y.bad/y.n-x.bad/x.n});
+const record=(id,ok)=>{db.log.push({id,ok,d:new Date().toLocaleDateString('sv')});save()};
+const tian=w=>`<button class="tian ${w.c.length>2?'long':''}" id="card">${esc(w.c)}</button>`;
+let tab='card',i=0,flip=false,q=null,edit=null,review=false;
+const tabs={card:'單字卡 Thẻ từ',quiz:'測驗 Trắc nghiệm',list:'單字庫 Kho từ',rec:'紀錄 Tiến độ'};
+const V={
+card(){const due_=due(),l=review&&due_.length?due_:db.words;if(!l.length)return'<p>請先新增單字。Hãy thêm từ.</p>';const w=l[i%l.length];
+return`<div class="row"><button id="rv" aria-pressed="${review}">智慧複習 Ôn từ yếu (${due_.length})</button></div>${tian(w)}<div class="c">${flip?`<h2>${esc(w.p)}</h2><p>${esc(w.m)}（${esc(w.k)}）</p>`:'<p><small>點擊卡片查看 Chạm vào thẻ để xem nghĩa</small></p>'}<div class="row" style="justify-content:center"><button data-mark="1">記住了 Đã nhớ</button><button data-mark="0">要複習 Cần ôn</button></div></div>`},
+quiz(){if(db.words.length<4)return'<p>至少需要4個單字。Cần ít nhất 4 từ.</p>';if(!q){const pool=due().length&&Math.random()<.6?due():db.words,w=pool[Math.random()*pool.length|0],o=db.words.filter(x=>x.m!==w.m).sort(()=>Math.random()-.5).slice(0,3).concat(w).sort(()=>Math.random()-.5);q={w,o,a:null}}
+return tian(q.w)+`<div class="row">${q.o.map(x=>`<button style="flex:1 1 45%" data-ans="${x.id}">${esc(x.m)}</button>`).join('')}</div>`+(q.a!==null?`<p class="c ${q.a?'ok':'no'}">${q.a?'✓ 答對 Đúng':'✗ 答錯 Sai'}：${esc(q.w.p)} = ${esc(q.w.m)}</p><div class="c"><button id="next">下一題 Câu tiếp</button></div>`:'')},
+list(){const w=db.words.find(x=>x.id===edit)||{c:'',p:'',m:'',k:''};
+return`<h2>${edit?'編輯 Sửa':'新增 Thêm'}單字</h2><div class="row"><input id="fc" placeholder="中文" value="${esc(w.c)}"><input id="fp" placeholder="pinyin" value="${esc(w.p)}"><input id="fm" placeholder="Nghĩa tiếng Việt" value="${esc(w.m)}"><input id="fk" placeholder="分類 Chủ đề" value="${esc(w.k)}"><button id="add">儲存 Lưu</button></div><p id="msg" class="no"></p><h2>搜尋 Tìm kiếm</h2><div class="row"><input id="s" placeholder="中文 / pinyin / tiếng Việt / 編號"><select id="cat"><option value="">全部分類 Tất cả</option>${[...new Set(db.words.map(x=>x.k))].map(k=>`<option>${esc(k)}</option>`).join('')}</select></div><div class="wrap" id="res"></div>`},
+rec(){const l=db.log,ok=l.filter(r=>r.ok).length,known=db.words.filter(w=>stat(w.id).last===true).length;
+return`<h2>學習進度 Tiến độ</h2><p>已記住 Đã nhớ：${known} / ${db.words.length}<br><progress max="${db.words.length||1}" value="${known}" style="width:100%"></progress><br>答對率 Tỷ lệ đúng：${l.length?Math.round(ok/l.length*100)+'%':'—'}（${ok}/${l.length}）</p><h2>需要複習 Cần ôn lại</h2>${due().map(w=>`<p>${esc(w.c)}　${esc(w.p)}　${esc(w.m)} <small>錯 ${stat(w.id).bad} 次</small></p>`).join('')||'<p><small>目前沒有 Chưa có từ nào</small></p>'}`}};
+function results(){const k=$('#cat').value,l=search($('#s').value.trim()).filter(w=>!k||w.k===k);$('#res').innerHTML=l.length?`<table>${l.map(w=>`<tr><td>${w.id}</td><td>${esc(w.c)}<br><small>${esc(w.p)}</small></td><td>${esc(w.m)}<br><small>${esc(w.k)}</small></td><td><button data-ed="${w.id}">改 Sửa</button> <button data-del="${w.id}">刪 Xóa</button></td></tr>`).join('')}</table>`:'<p>找不到 Không tìm thấy</p>'}
+function draw(){$('#nav').innerHTML=Object.entries(tabs).map(([k,t])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join('');$('#v').innerHTML=V[tab]();if(tab==='list')results()}
+document.addEventListener('input',e=>{if(e.target.id==='s'||e.target.id==='cat')results()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab){tab=d.tab;edit=null}
+else if(b.id==='card'){if(tab!=='card')return;flip=!flip}
+else if(b.id==='rv'){review=!review;i=0;flip=false}
+else if(d.mark){const l=review&&due().length?due():db.words,w=l[i%l.length];record(w.id,d.mark==='1');if(!(review&&d.mark==='1'))i++;flip=false}
+else if(d.ans){if(q.a!==null)return;q.a=+d.ans===q.w.id;record(q.w.id,q.a)}
+else if(b.id==='next')q=null;
+else if(d.ed)edit=+d.ed;
+else if(d.del){if(!d.sure){d.sure=1;b.textContent='確定? Chắc chắn?';return}db.words=db.words.filter(w=>w.id!==+d.del);db.log=db.log.filter(r=>r.id!==+d.del);q=null;edit=null;save()}
+else if(b.id==='add'){const[c,p,m,k]=['fc','fp','fm','fk'].map(x=>$('#'+x).value.trim());if(!c||!p||!m){$('#msg').textContent='請填寫中文、拼音和翻譯。Hãy nhập đủ chữ Hán, pinyin và nghĩa.';return}if(db.words.some(w=>w.c===c&&w.id!==edit)){$('#msg').textContent='單字已存在。Từ này đã có.';return}const w={id:edit||Math.max(0,...db.words.map(x=>x.id))+1,c,p,m,k:k||'其他'};db.words=edit?db.words.map(x=>x.id===edit?w:x):[...db.words,w];edit=null;q=null;save()}
+draw()});
+draw();
+</script>
+</body>
+</html>
